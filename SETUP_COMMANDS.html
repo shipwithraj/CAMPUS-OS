@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusOS — Setup &amp; Run Commands</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  :root{
+    --teal-50:#f0fdfa; --teal-100:#ccfbf1; --teal-200:#99f6e4; --teal-500:#14b8a6;
+    --teal-600:#0d9488; --teal-700:#0f766e; --teal-800:#115e59; --teal-900:#134e4a;
+    --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --canvas:#f5f7fa;
+    --amber-bg:#fffbeb; --amber-line:#fde68a; --amber-ink:#92400e;
+    --red-bg:#fef2f2; --red-line:#fecaca; --red-ink:#991b1b;
+    --green-bg:#f0fdf4; --green-line:#bbf7d0; --green-ink:#166534;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--sans);
+       font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:900px;margin:0 auto;padding:0 20px 80px}
+
+  /* ── header ── */
+  header{background:linear-gradient(135deg,var(--teal-700),var(--teal-500) 55%,#06b6d4);
+         color:#fff;padding:44px 20px 40px;margin-bottom:32px}
+  header .inner{max-width:900px;margin:0 auto}
+  .badge{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.16);
+         border:1px solid rgba(255,255,255,.28);border-radius:999px;
+         padding:5px 13px;font-size:12.5px;font-weight:600;letter-spacing:.02em}
+  .dot{width:7px;height:7px;border-radius:50%;background:#5eead4;box-shadow:0 0 0 3px rgba(94,234,212,.28)}
+  header h1{margin:16px 0 8px;font-size:clamp(26px,4.4vw,38px);line-height:1.18;letter-spacing:-.02em;font-weight:800}
+  header p{margin:0;max-width:620px;color:#d5faf3;font-size:15.5px}
+
+  /* ── sections ── */
+  section{background:#fff;border:1px solid var(--line);border-radius:16px;
+          padding:26px 26px 28px;margin-bottom:22px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+  h2{display:flex;align-items:center;gap:11px;margin:0 0 6px;font-size:20px;letter-spacing:-.01em}
+  h2 .num{flex:none;display:grid;place-items:center;width:29px;height:29px;border-radius:9px;
+          background:var(--teal-50);color:var(--teal-700);border:1px solid var(--teal-100);
+          font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
+  .sub{margin:0 0 18px;color:var(--muted);font-size:14.5px}
+  h3{margin:22px 0 9px;font-size:15px;letter-spacing:.01em;color:var(--teal-900)}
+  h3:first-of-type{margin-top:6px}
+  p{margin:0 0 12px}
+  ul,ol{margin:0 0 14px;padding-left:22px}
+  li{margin:5px 0}
+  strong{font-weight:650}
+  a{color:var(--teal-700)}
+  code.inline{font-family:var(--mono);font-size:.875em;background:#f1f5f9;
+              border:1px solid var(--line);border-radius:5px;padding:1.5px 6px;color:#0f172a;white-space:nowrap}
+
+  /* ── terminal blocks ── */
+  .term{position:relative;background:#0f172a;border-radius:12px;margin:0 0 14px;overflow:hidden;
+        border:1px solid #1e293b}
+  .term .bar{display:flex;align-items:center;gap:7px;padding:9px 13px;
+             background:#1e293b;border-bottom:1px solid #334155}
+  .term .bar i{width:10px;height:10px;border-radius:50%;display:block}
+  .term .bar i:nth-child(1){background:#ff5f57}
+  .term .bar i:nth-child(2){background:#febc2e}
+  .term .bar i:nth-child(3){background:#28c840}
+  .term .bar span{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:#94a3b8;letter-spacing:.03em}
+  .term pre{margin:0;padding:15px 16px;overflow-x:auto;font-family:var(--mono);
+            font-size:13.1px;line-height:1.72;color:#e2e8f0;tab-size:2}
+  .term pre b{color:#5eead4;font-weight:600}            /* command */
+  .term pre s{color:#94a3b8;text-decoration:none;font-style:normal}  /* comment */
+  .term pre em{color:#fcd34d;font-style:normal}         /* placeholder */
+  .copy{position:absolute;top:8px;right:9px;z-index:2;background:rgba(148,163,184,.16);
+        color:#cbd5e1;border:1px solid rgba(148,163,184,.3);border-radius:7px;
+        font:600 11.5px/1 var(--sans);padding:6px 10px;cursor:pointer;transition:.15s}
+  .copy:hover{background:rgba(148,163,184,.3);color:#fff}
+  .copy:active{transform:translateY(1px)}
+
+  /* ── tabs ── */
+  .tabs{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+  .tabs button{font:600 13px/1 var(--sans);padding:9px 15px;border-radius:9px;cursor:pointer;
+               background:#f1f5f9;color:#475569;border:1px solid var(--line);transition:.15s}
+  .tabs button:hover{background:#e2e8f0}
+  .tabs button[aria-selected="true"]{background:var(--teal-700);color:#fff;border-color:var(--teal-700)}
+  .pane[hidden]{display:none}
+
+  /* ── callouts ── */
+  .note{border-radius:11px;padding:14px 16px;margin:0 0 14px;font-size:14.4px;border:1px solid}
+  .note p:last-child{margin:0}
+  .note.tip{background:var(--green-bg);border-color:var(--green-line);color:var(--green-ink)}
+  .note.warn{background:var(--amber-bg);border-color:var(--amber-line);color:var(--amber-ink)}
+  .note.err{background:var(--red-bg);border-color:var(--red-line);color:var(--red-ink)}
+  .note .t{font-weight:700;display:block;margin-bottom:3px}
+
+  /* ── table ── */
+  .tw{overflow-x:auto;margin:0 0 6px;border:1px solid var(--line);border-radius:11px}
+  table{width:100%;border-collapse:collapse;font-size:14.2px;min-width:520px}
+  th{background:#f8fafc;text-align:left;font-weight:650;color:#334155;
+     padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:10px 14px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  td code{font-family:var(--mono);font-size:12.6px;background:#f1f5f9;
+          border:1px solid var(--line);border-radius:5px;padding:1px 5px;white-space:nowrap}
+
+  /* ── credential pills ── */
+  .creds{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));margin:0 0 8px}
+  .cred{border:1px solid var(--line);border-radius:12px;padding:13px 15px;background:#fbfdfe}
+  .cred .role{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--teal-700)}
+  .cred .em{font-family:var(--mono);font-size:13.4px;margin:7px 0 2px;color:var(--ink);word-break:break-all}
+  .cred .pw{font-family:var(--mono);font-size:13.4px;color:var(--muted)}
+
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:8px 0 0}
+  footer code{font-family:var(--mono)}
+
+  @media (max-width:640px){
+    section{padding:20px 17px 22px;border-radius:14px}
+    header{padding:32px 17px 30px}
+    .term pre{font-size:12.4px}
+    .copy{display:none}
+  }
+  @media print{
+    body{background:#fff}
+    header{background:#0f766e !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    section{break-inside:avoid;box-shadow:none}
+    .copy,.tabs{display:none}
+    .pane[hidden]{display:block !important}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="inner">
+    <span class="badge"><span class="dot"></span>CampusOS · Database Repaired &amp; Verified</span>
+    <h1>Setup &amp; Run Commands</h1>
+    <p>Next.js 16 + PostgreSQL (Drizzle ORM). Poora setup — ek command ya step-by-step. Sab commands test kiye hue hain.</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- 0 -->
+  <section>
+    <h2><span class="num">0</span>Prerequisites (ek baar check karo)</h2>
+    <p class="sub">Sirf ek baar dekhna hai — sab installed hai to seedha Step 1 par jao.</p>
+    <div class="term">
+      <div class="bar"><i></i><i></i><i></i><span>bash</span></div>
+      <button class="copy" type="button">Copy</button>
+      <pre><b>node -v</b>     <s># 18.18+ chahiye (20.x recommended)</s>
+<b>npm -v</b>
+<b>docker -v</b>    <s># agar chalta hai to database ke liye kuch install nahi karna</s></pre>
+    </div>
+    <p><strong>PostgreSQL chahiye</strong> — ya to installed ho, ya Docker ho (Docker ho to easiest).</p>
+  </section>
+
+  <!-- 1 -->
+  <section>
+    <h2><span class="num">1</span>ZIP extract karo</h2>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-pane="p1a">macOS / Linux</button>
+      <button role="tab" aria-selected="false" data-pane="p1b">Windows</button>
+    </div>
+    <div class="pane" id="p1a">
+      <div class="term">
+        <div class="bar"><i></i><i></i><i></i><span>bash</span></div>
+        <button class="copy" type="button">Copy</button>
+        <pre><b>unzip CampusOS_DATABASE_FIXED_VERIFIED.zip -d CampusOS</b>
+<b>cd CampusOS</b></pre>
+      </div>
+    </div>
+    <div class="pane" id="p1b" hidden>
+      <ol>
+        <li>ZIP par right-click → <strong>Extract All…</strong> → folder naam <code class="inline">CampusOS</code></li>
+        <li>Us folder me <strong>Command Prompt</strong> kholo (address bar me <code class="inline">cmd</code> type karke Enter)</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section>
+    <h2><span class="num">2</span>Method A — Ek hi command <span style="font-size:13px;font-weight:600;color:var(--teal-700)">(recommended)</span></h2>
+    <p class="sub"><code class="inline">run.sh</code> / <code class="inline">run.bat</code> khud hi sab karta hai:
+      <code class="inline">.env</code> banata hai → <code class="inline">JWT_SECRET</code> generate karta hai → Postgres (Docker) start karta hai →
+      <code class="inline">npm install</code> → tables banata hai → <strong>schema verify karta hai</strong> → build + start karta hai.</p>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-pane="p2a">macOS / Linux</button>
+      <button role="tab" aria-selected="false" data-pane="p2b">Windows</button>
+    </div>
+    <div class="pane" id="p2a">
+      <div class="term">
+        <div class="bar"><i></i><i></i><i></i><span>bash</span></div>
+        <button class="copy" type="button">Copy</button>
+        <pre><b>bash run.sh</b></pre>
+      </div>
+    </div>
+    <div class="pane" id="p2b" hidden>
+      <div class="term">
+        <div class="bar"><i></i><i></i><i></i><span>cmd</span></div>
+        <button class="copy" type="button">Copy</button>
+        <pre><b>run.bat</b></pre>
+      </div>
+    </div>
+    <div class="note tip">
+      <span class="t">Bas itna hi</span>
+      <p>Browser me kholo: <a href="http://localhost:3000"><strong>http://localhost:3000</strong></a></p>
+      <p style="margin-top:7px">Agar Docker nahi hai → pehle apna Postgres chalu karo aur <code class="inline">.env</code> me
+        <code class="inline">DATABASE_URL</code> sahi karo (Method B steps 2–4), phir <code class="inline">run.sh</code> chalao.</p>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section>
+    <h2><span class="num">3</span>Method B — Manual, step by step</h2>
+    <p class="sub">Agar aapko har step control me chahiye.</p>
+
+    <h3>Step 1 — Dependencies install</h3>
+    <div class="term">
+      <div class="bar"><i></i><i></i><i></i><span>bash</span></div>
+      <button class="copy" type="button">Copy</button>
+      <pre><b>npm install</b></pre>
+    </div>
+
+    <h3>Step 2 — <code class="inline">.env</code> file banao</h3>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-pane="p3a">macOS / Linux</button>
+      <button role="tab" aria-selected="false" data-pane="p3b">Windows</button>
+    </div>
+    <div class="pane" id="p3a">
+      <div class="term">
+        <div class="bar"><i></i><i></i><i></i><span>bash</span></div>
+        <button class="copy" type="button">Copy</button>
+        <pre><b>cp .env.example .env</b></pre>
+      </div>
+    </div>
+    <div class="pane" id="p3b" hidden>
+      <div class="term">
+        <div class="bar"><i></i><i></i><i></i><span>cmd</span></div>
+        <button class="copy" type="button">Copy</button>
+        <pre><b>copy .env.example .env</b></pre>
+      </div>
+    </div>
+
+    <h3>Step 3 — JWT secret generate karo</h3>
+    <div class="term">
+      <div class="bar"><i></i><i></i><i></i><span>bash</span></div>
+      <button class="copy" type="button">Copy</button>
+      <pre><b>node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"</b></pre>
+    </div>
+    <div class="note warn">
+      <span class="t">Output ko copy karo</span>
+      <p><code class="inline">.env</code> file me <code class="inline">JWT_SECRET=</code> ke aage paste kar do. Khaali chhodne par app chalega zaroor,
+        lekin har restart par sab log out ho jayenge.</p>
+    </div>
+
+    <h3>Step 4 — PostgreSQL chalu karo</h3>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-pane="p4a">Docker (aasaan)</button>
+      <button role="tab" aria-selected="false" data-pane="p4b">Windows</button>
+      <button role="tab" aria-selected="false" data-pane="p4c">macOS</button>
+      <button role="tab" aria-selected="false" data-pane="p4d">Linux</button>
+    </div>
+    <div class="pane" id="p4a">
+      <div class="term">
+        <div class="bar"><i></i><i></i><i></i><span>bash</span></div>
+        <button class="copy" type="button">Copy</button>
+        <pre><b>docker compose up -d db</b></pre>
+      </div>
+      <p>Ye repo ke <code class="inline">docker-compose.yml</code> se Postgres 16 start karta hai — database <code class="inline">app_db</code> khud ban jata hai.</p>
+    </div>
+    <div class="pane" id="p4b" hidden>
+      <div class="term">
+        <div class="bar"><i></i><i></i><i></i><span>cmd</span></div>
+        <button class="copy" type="button">Copy</button>
+        <pre><s># PostgreSQL installed hai to:</s>
+<b>net start postgresql-x64-16</b>
+<b>psql -U postgres -c "CREATE DATABASE app_db;"</b></pre>
+      </div>
+    </div>
+    <div class="pane" id="p4c" hidden>
+      <div class="term">
+        <div class="bar"><i></i><i></i><i></i><span>bash</span></div>
+        <button class="copy" type="button">Copy</button>
+        <pre><b>brew install postgresql@16</b>
+<b>brew services start postgresql@16</b>
+<b>createdb app_db</b></pre>
+      </div>
+    </div>
+    <div class="pane" id="p4d" hidden>
+      <div class="term">
+        <div class="bar"><i></i><i></i><i></i><span>bash</span></div>
+        <button class="copy" type="button">Copy</button>
+        <pre><b>sudo apt install postgresql</b>
+<b>sudo systemctl start postgresql</b>
+<b>sudo -u postgres psql -c "CREATE DATABASE app_db;"</b></pre>
+      </div>
+    </div>
+
+    <p style="margin-top:16px"><code class="inline">.env</code> me <code class="inline">DATABASE_URL</code> apne hisaab se set karo:</p>
+    <div class="term">
+      <div class="bar"><i></i><i></i><i></i><span>.env</span></div>
+      <button class="copy" type="button">Copy</button>
+      <pre><em>DATABASE_URL</em>=postgresql://postgres:postgres@127.0.0.1:5432/app_db
+<em>JWT_SECRET</em>=<s>&lt;step 3 ka generated secret&gt;</s></pre>
+    </div>
+
+    <h3>Step 5 — Tables banao (schema push)</h3>
+    <div class="term">
+      <div class="bar"><i></i><i></i><i></i><span>bash</span></div>
+      <button class="copy" type="button">Copy</button>
+      <pre><b>npm run db:push</b></pre>
+    </div>
+    <div class="note tip">
+      <span class="t">Yahan dhyaan se dekho</span>
+      <p>Ye pehle batayega ki <strong>kaunse database me</strong> tables bana raha hai —
+        <code class="inline">Target database: postgresql://postgres:***@127.0.0.1:5432/app_db</code>.
+        Yahi asli bug tha (migrations galat DB me ja rahi thi), ab dono same DB use karte hain.</p>
+    </div>
+
+    <h3>Step 6 — Verify karo ki DB sahi juda hai</h3>
+    <div class="term">
+      <div class="bar"><i></i><i></i><i></i><span>bash</span></div>
+      <button class="copy" type="button">Copy</button>
+      <pre><b>npm run db:verify</b>
+
+<s># expected output:</s>
+PASS  all 9 required tables exist
+PASS  all 10 required columns exist
+PASS  write + read round-trip works (transaction rolled back)
+Database verification PASSED</pre>
+    </div>
+
+    <h3>Step 7 — Build + Start</h3>
+    <div class="term">
+      <div class="bar"><i></i><i></i><i></i><span>bash</span></div>
+      <button class="copy" type="button">Copy</button>
+      <pre><b>npm run build</b>
+<b>npm start</b></pre>
+    </div>
+    <div class="note tip">
+      <span class="t">Pehli baar start karne par</span>
+      <p>Khaali database khud hi demo data se bhar jayega (8 clubs, 160 students, 43 events, ~2580 registrations).
+        Log me dikhega: <code class="inline">[boot] database is empty — seeding demo data</code></p>
+    </div>
+
+    <h3>Alternative — Development mode (code change karte waqt)</h3>
+    <div class="term">
+      <div class="bar"><i></i><i></i><i></i><span>bash</span></div>
+      <button class="copy" type="button">Copy</button>
+      <pre><b>npm run dev</b>     <s># hot-reload ke saath http://localhost:3000</s></pre>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section>
+    <h2><span class="num">4</span>Login credentials (demo)</h2>
+    <div class="creds">
+      <div class="cred">
+        <div class="role">Student</div>
+        <div class="em">student@campusos.in</div>
+        <div class="pw">Student@123</div>
+      </div>
+      <div class="cred">
+        <div class="role">Club / Organizer</div>
+        <div class="em">club@campusos.in</div>
+        <div class="pw">Club@123</div>
+      </div>
+      <div class="cred">
+        <div class="role">Admin</div>
+        <div class="em">admin@campusos.in</div>
+        <div class="pw">Admin@123</div>
+      </div>
+    </div>
+    <p style="font-size:14px;color:var(--muted)">Baaki seeded students ka password <code class="inline">Campus@123</code> ·
+      baaki clubs ka <code class="inline">Club@123</code> (jaise <code class="inline">aiml@campusos.in</code>).
+      Login page par one-click demo buttons bhi hain.</p>
+  </section>
+
+  <!-- 5 -->
+  <section>
+    <h2><span class="num">5</span>Useful commands</h2>
+    <div class="term">
+      <div class="bar"><i></i><i></i><i></i><span>bash</span></div>
+      <button class="copy" type="button">Copy</button>
+      <pre><b>npm run dev</b>          <s># development server (hot reload)</s>
+<b>npm run build</b>        <s># production build</s>
+<b>npm start</b>            <s># production server  → http://localhost:3000</s>
+<b>npm run typecheck</b>    <s># TypeScript check</s>
+<b>npm run lint</b>         <s># ESLint</s>
+
+<b>npm run db:push</b>      <s># tables banaye / update kare (DATABASE_URL wale DB me)</s>
+<b>npm run db:verify</b>    <s># DB connection + schema verify</s>
+<b>npm run db:generate</b>  <s># SQL migration files regenerate kare</s>
+<b>npm run db:studio</b>    <s># Drizzle Studio — browser me DB data dekho/edit karo</s>
+
+<b>npm run seed</b>         <s># demo data dobara seed karo (server chalu hona chahiye)</s>
+<b>npm run smoke</b>        <s># end-to-end test — 23/23 PASS aana chahiye</s></pre>
+    </div>
+    <p>Server chalte hue doosre terminal me:</p>
+    <div class="term">
+      <div class="bar"><i></i><i></i><i></i><span>bash</span></div>
+      <button class="copy" type="button">Copy</button>
+      <pre><b>BASE_URL=http://localhost:3000 npm run smoke</b></pre>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section>
+    <h2><span class="num">6</span>Sabse pehle yahi check karo — Health</h2>
+    <div class="term">
+      <div class="bar"><i></i><i></i><i></i><span>bash</span></div>
+      <button class="copy" type="button">Copy</button>
+      <pre><b>curl http://localhost:3000/api/health</b></pre>
+    </div>
+    <p><strong>Sahi output:</strong></p>
+    <div class="term">
+      <div class="bar"><i></i><i></i><i></i><span>json</span></div>
+      <button class="copy" type="button">Copy</button>
+      <pre>{
+  "ok": <b>true</b>,
+  "configured": <b>true</b>,
+  "reachable": <b>true</b>,
+  "schemaReady": <b>true</b>,
+  "database": "postgresql://postgres:***@127.0.0.1:5432/app_db",
+  "missingTables": [],
+  "latencyMs": 3
+}</pre>
+    </div>
+    <div class="note tip">
+      <span class="t">Ye health check ab jhooth nahi bolta</span>
+      <p>Pehle ye sirf <code class="inline">select 1</code> chalata tha — 9 tables gayab hone par bhi
+        <code class="inline">200 {"ok":true}</code> deta tha. Ab connectivity <strong>aur</strong> schema dono check karta hai,
+        aur problem hone par <code class="inline">503</code> + <code class="inline">missingTables</code> + fix hint deta hai.</p>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section>
+    <h2><span class="num">7</span>Troubleshooting</h2>
+    <div class="tw">
+      <table>
+        <thead>
+          <tr><th>Error / Message</th><th>Matlab</th><th>Fix</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>DATABASE_URL is not set</code></td>
+            <td><code>.env</code> nahi hai ya value khaali hai</td>
+            <td><code>cp .env.example .env</code> → <code>DATABASE_URL</code> set karo → restart</td>
+          </tr>
+          <tr>
+            <td><code>Database is reachable but missing 9 table(s)</code></td>
+            <td>Aapke DB me tables nahi hain</td>
+            <td><code>npm run db:push</code></td>
+          </tr>
+          <tr>
+            <td><code>relation "events" does not exist</code> (42P01)</td>
+            <td>Tables <strong>kisi doosre</strong> database me ban gaye</td>
+            <td><code>DATABASE_URL</code> check karo, phir <code>npm run db:push</code></td>
+          </tr>
+          <tr>
+            <td><code>Cannot reach the database</code></td>
+            <td>Postgres chal nahi raha / host-port galat</td>
+            <td><code>docker compose up -d db</code> ya local Postgres start karo</td>
+          </tr>
+          <tr>
+            <td><code>Database authentication failed</code> (28P01)</td>
+            <td>User / password galat</td>
+            <td><code>DATABASE_URL</code> me credentials theek karo</td>
+          </tr>
+          <tr>
+            <td><code>JWT_SECRET is not set…</code> (warning)</td>
+            <td>Secret nahi mila (app phir bhi chalega)</td>
+            <td>Step 3 ka command chalao aur <code>.env</code> me daalo</td>
+          </tr>
+          <tr>
+            <td>Port 3000 already in use</td>
+            <td>Koi aur process chal raha hai</td>
+            <td><code>npm start -- -p 3001</code></td>
+          </tr>
+          <tr>
+            <td>Tables ban gayi par app khaali lagta hai</td>
+            <td>Database empty hai</td>
+            <td>Server restart karo (auto-seed hoga) ya <code>npm run seed</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Pura reset chahiye?</h3>
+    <div class="term">
+      <div class="bar"><i></i><i></i><i></i><span>bash</span></div>
+      <button class="copy" type="button">Copy</button>
+      <pre><b>sudo -u postgres psql -c "DROP DATABASE app_db;" -c "CREATE DATABASE app_db;"</b>
+<b>npm run db:push</b>
+<b>npm run db:verify</b>
+<b>npm start</b></pre>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section>
+    <h2><span class="num">8</span>Cloud database (Supabase / Neon / RDS)</h2>
+    <p class="sub">Managed Postgres use karna ho to bas <code class="inline">DATABASE_URL</code> badlo — baaki sab same.</p>
+    <div class="term">
+      <div class="bar"><i></i><i></i><i></i><span>.env</span></div>
+      <button class="copy" type="button">Copy</button>
+      <pre><em>DATABASE_URL</em>=postgresql://<em>USER</em>:<em>PASSWORD</em>@<em>HOST</em>:5432/<em>DBNAME</em>?sslmode=require
+<em>DATABASE_SSL</em>=no-verify      <s># agar TLS certificate verify fail ho</s>
+<em>JWT_SECRET</em>=<s>&lt;generated secret&gt;</s></pre>
+    </div>
+    <div class="term">
+      <div class="bar"><i></i><i></i><i></i><span>bash</span></div>
+      <button class="copy" type="button">Copy</button>
+      <pre><b>npm run db:push</b>
+<b>npm run db:verify</b>
+<b>npm start</b></pre>
+    </div>
+    <div class="note tip">
+      <span class="t">Ek hi source of truth</span>
+      <p>App <strong>aur</strong> migrations dono wahi ek <code class="inline">DATABASE_URL</code> use karte hain — to tables sahi DB me hi banenge.
+        (Yahi original bug tha: migrations ek hardcoded DB me ja rahi thi.)</p>
+    </div>
+  </section>
+
+  <footer>
+    CampusOS · Database integration repaired &amp; verified · Full audit: <code>DATABASE_FIX.md</code> ·
+    Commands: <code>SETUP_COMMANDS.md</code>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  // ── tabs ──
+  document.querySelectorAll('[role="tablist"]').forEach(function (list) {
+    list.addEventListener('click', function (e) {
+      var btn = e.target.closest('[role="tab"]');
+      if (!btn) return;
+      list.querySelectorAll('[role="tab"]').forEach(function (b) {
+        b.setAttribute('aria-selected', String(b === btn));
+        var pane = document.getElementById(b.dataset.pane);
+        if (pane) pane.hidden = b !== btn;
+      });
+    });
+  });
+
+  // ── copy buttons (graceful fallback for sandboxed previews) ──
+  function flash(btn, ok) {
+    btn.textContent = ok ? 'Copied ✓' : 'Select karo';
+    setTimeout(function () { btn.textContent = 'Copy'; }, 1600);
+  }
+  function fallback(text, done) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      done(ok);
+    } catch (err) {
+      done(false);
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.copy');
+    if (!btn) return;
+    var term = btn.closest('.term');
+    var pre = term && term.querySelector('pre');
+    if (!pre) return;
+    var text = pre.innerText.replace(/\u00a0/g, ' ');
+    var done = function (ok) { flash(btn, ok); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { fallback(text, done); });
+      } else {
+        fallback(text, done);
+      }
+    } catch (err) {
+      fallback(text, done);
+    }
+  });
+})();
+</script>
+</body>
+</html>

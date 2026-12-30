@@ -1,0 +1,24 @@
+# DECISIONS.md
+- Repo is Next.js 16 + PostgreSQL/Drizzle, not MERN. Built on the real stack (rule: never replace working architecture); each MERN concept is mapped onto its Next.js equivalent below.
+- Express routes/controllers → Next.js route handlers (`src/app/api/**`) kept thin; business logic lives in `src/services/*`.
+- Mongoose models → Drizzle tables in `src/db/schema.ts`, with indexes on events.start_at/category/club_id, registrations.event_id/created_at, users.role/points, notifications(user_id, created_at).
+- JWT: HS256 using Node `crypto` (no new dependency); httpOnly cookie for the browser, Bearer header for scripts. Passwords use scrypt with a per-user salt.
+- Socket.IO → Server-Sent Events (`/api/stream`) on an in-process EventEmitter bus. `next start` has no custom HTTP server to attach Socket.IO to; SSE gives the same server→client push with user/role scoping and no extra dependency.
+- node-cron → in-process 15-minute scheduler started from `instrumentation.ts` (same jobs: tomorrow reminders, 2-hour deadline alerts), deduplicated with `notifications.dedupe_key`.
+- `npm run seed` can't be added without editing package.json (forbidden). Instead: the database auto-seeds when empty on boot, `node scripts/seed.mjs` reseeds through the API, and Admin › Settings has a "Reseed demo data" button.
+- Seed data is deterministic (fixed PRNG) and dates are relative to the seed time; past attendance uses exact per-event counts (55–95%).
+- 160 students instead of 60 so that capacities of 40–200 can actually reach 🔥 fill levels.
+- Certificates are issued only for events with `certificate_enabled` (social events like Open Mic Night have none). This is how the demo student has 3 attended events but 2 certificates.
+- Health thresholds follow the spec. Past events count as ✅ Completed at ≥65% attendance, otherwise ⚠️ Low Attendance.
+- matchScore = 50 + raw×0.49 (raw 0–100 from the five weighted signals), which keeps scores in 50–99 and preserves order.
+- Groq only rewrites the explanation text (a one-line summary for recommendations; grounded answers for Ask-the-AI). Scores, reasons and numbers always come from SQL. With no key, rule-based text is used.
+- Resend is called via `fetch` (no SDK); emails are logged to the console when the key is missing.
+- Cloudinary uses a signed upload via `fetch`; without keys, banners are stored inline as a size-limited data URL.
+- Volunteer flag is supported in the schema (+100 on attendance); about 5% of seeded attendees are volunteers.
+- Full-event registration returns 409 with an overflow message; no separate waitlist table (out of scope).
+- Dependency: `recharts` — admin chart requirement (line, donut, bar, area).
+- Dependency: `qrcode` (+ types) — QR passes and certificate verification QR codes.
+- Dependency: `lucide-react` — one consistent icon set for the UI kit.
+- Camera scanning uses the browser's native `BarcodeDetector` when available (no dependency); manual code entry is always shown.
+- Certificate PDF = print-optimised A4 landscape page plus "Download PDF" (window.print).
+- The smoke test signs up a fresh student for the register/scan flow, so repeated runs don't use up the demo student's open events.
